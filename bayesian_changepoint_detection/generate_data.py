@@ -52,39 +52,10 @@ def generate_normal_time_series(
     Notes
     -----
     Each segment has:
-    - Mean sampled from Normal(0, 10²)
+    - Mean sampled from Normal(0, 10Â²)
     - Standard deviation sampled from |Normal(0, 1)|
     """
-    device = get_device(device)
-    
-    if seed is not None:
-        torch.manual_seed(seed)
-    
-    # Generate segment lengths
-    partition = torch.randint(
-        min_length, max_length + 1, (num_segments,), 
-        device=device, dtype=torch.long
-    )
-    
-    # Generate data for each segment
-    data_segments = []
-    
-    for segment_length in partition:
-        # Random mean and variance for this segment
-        mean = torch.randn(1, device=device) * 10
-        std = torch.abs(torch.randn(1, device=device)) + 0.1  # Ensure positive
-        
-        # Generate segment data
-        segment_data = torch.normal(
-            mean.expand(segment_length), 
-            std.expand(segment_length)
-        )
-        data_segments.append(segment_data)
-    
-    # Concatenate all segments
-    data = torch.cat(data_segments).unsqueeze(1)  # Shape: [T, 1]
-    
-    return partition, data
+    pass
 
 
 def generate_multivariate_normal_time_series(
@@ -132,7 +103,7 @@ def generate_multivariate_normal_time_series(
     Notes
     -----
     Each segment has:
-    - Mean vector sampled from Normal(0, 10²) for each dimension
+    - Mean vector sampled from Normal(0, 10Â²) for each dimension
     - Covariance matrix generated as A @ A.T where A ~ Normal(0, 1)
     """
     device = get_device(device)
@@ -230,41 +201,7 @@ def generate_correlation_change_example(
     Xiang, X., & Murphy, K. (2007). Modeling changing dependency structure
     in multivariate time series. ICML, 1055-1062.
     """
-    device = get_device(device)
-    
-    if seed is not None:
-        torch.manual_seed(seed)
-    
-    dims = 2
-    num_segments = 3
-    
-    # Generate segment lengths
-    partition = torch.randint(
-        min_length, max_length + 1, (num_segments,), 
-        device=device, dtype=torch.long
-    )
-    
-    # Zero mean for all segments
-    mu = torch.zeros(dims, device=device)
-    
-    # Define the three covariance matrices
-    Sigma1 = torch.tensor([[1.0, 0.75], [0.75, 1.0]], device=device)   # Positive correlation
-    Sigma2 = torch.tensor([[1.0, 0.0], [0.0, 1.0]], device=device)     # No correlation
-    Sigma3 = torch.tensor([[1.0, -0.75], [-0.75, 1.0]], device=device) # Negative correlation
-    
-    covariances = [Sigma1, Sigma2, Sigma3]
-    data_segments = []
-    
-    for i, (segment_length, cov) in enumerate(zip(partition, covariances)):
-        # Generate segment data
-        mvn = torch.distributions.MultivariateNormal(mu, cov)
-        segment_data = mvn.sample((segment_length,))
-        data_segments.append(segment_data)
-    
-    # Concatenate all segments
-    data = torch.cat(data_segments, dim=0)  # Shape: [T, 2]
-    
-    return partition, data
+    pass
 
 
 def generate_mean_shift_example(
@@ -382,44 +319,15 @@ def generate_variance_change_example(
     All segments have zero mean, so changepoints are only detectable through
     variance changes. This tests the algorithm's sensitivity to second-moment changes.
     """
-    device = get_device(device)
-    
-    if seed is not None:
-        torch.manual_seed(seed)
-    
-    if variance_levels is None:
-        variance_levels = torch.tensor([0.5, 2.0, 0.8], device=device)
-    else:
-        variance_levels = ensure_tensor(variance_levels, device=device)
-    
-    if len(variance_levels) != num_segments:
-        raise ValueError(f"Number of variance levels ({len(variance_levels)}) must match num_segments ({num_segments})")
-    
-    # All segments have the same length
-    partition = torch.full((num_segments,), segment_length, device=device, dtype=torch.long)
-    
-    data_segments = []
-    
-    for i, variance in enumerate(variance_levels):
-        # Zero mean, different variance
-        std = torch.sqrt(variance)
-        segment_data = torch.normal(
-            0.0, std.item(), (segment_length,), device=device
-        )
-        data_segments.append(segment_data)
-    
-    # Concatenate all segments
-    data = torch.cat(data_segments).unsqueeze(1)  # Shape: [T, 1]
-    
-    return partition, data
+    pass
 
 
 # Backward compatibility with original function names
 def generate_multinormal_time_series(*args, **kwargs):
     """Backward compatibility wrapper for generate_multivariate_normal_time_series."""
-    return generate_multivariate_normal_time_series(*args, **kwargs)
+    pass
 
 
 def generate_xuan_motivating_example(*args, **kwargs):
     """Backward compatibility wrapper for generate_correlation_change_example."""
-    return generate_correlation_change_example(*args, **kwargs)
+    pass

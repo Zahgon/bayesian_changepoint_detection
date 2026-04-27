@@ -122,10 +122,10 @@ def offline_changepoint_detection(
         P[t, n - 1] = likelihood_model.pdf(data, t, n)
         
         # Compute (1 - G) in numerically stable way
-        if G[n - 1 - t] < -1e-15:  # exp(-1e-15) ≈ 0.99999...
+        if G[n - 1 - t] < -1e-15:  # exp(-1e-15) â‰ˆ 0.99999...
             antiG = torch.log(1 - torch.exp(G[n - 1 - t]))
         else:
-            # For G close to 1, use approximation (1 - G) ≈ -log(G)
+            # For G close to 1, use approximation (1 - G) â‰ˆ -log(G)
             antiG = torch.log(-G[n - 1 - t])
         
         # Combine changepoint and no-changepoint probabilities
@@ -300,22 +300,7 @@ def get_map_changepoints(
     >>> R, changepoint_probs = online_changepoint_detection(data, hazard_func, likelihood)
     >>> changepoints = get_map_changepoints(R, threshold=0.3)
     """
-    # Get the most likely run length at each time step
-    map_run_lengths = torch.argmax(R, dim=0)
-    
-    # Changepoints occur when run length drops to 0
-    changepoint_mask = (map_run_lengths == 0)
-    
-    # Also check direct changepoint probabilities if available
-    if R.shape[0] > 1:
-        changepoint_probs = R[0, :]
-        high_prob_mask = (changepoint_probs > threshold)
-        changepoint_mask = changepoint_mask | high_prob_mask
-    
-    # Return indices of changepoints (excluding the first time point)
-    changepoints = torch.where(changepoint_mask[1:])[0] + 1
-    
-    return changepoints
+    pass
 
 
 def compute_run_length_posterior(
@@ -352,8 +337,7 @@ def compute_run_length_posterior(
     >>> # Most likely run length at each time
     >>> map_run_lengths = torch.argmax(posterior, dim=0)
     """
-    R, _ = online_changepoint_detection(data, hazard_function, likelihood_model, device)
-    return R
+    pass
 
 
 def viterbi_changepoints(
@@ -391,87 +375,4 @@ def viterbi_changepoints(
     >>> run_lengths, changepoints = viterbi_changepoints(data, hazard_func, likelihood)
     >>> print(f"Changepoints at: {changepoints}")
     """
-    device = get_device(device)
-    data = ensure_tensor(data, device=device)
-    
-    if data.dim() == 1:
-        T = data.shape[0]
-    else:
-        T = data.shape[0]
-    
-    # Viterbi tables
-    log_probs = torch.full((T + 1, T + 1), float('-inf'), device=device)
-    backpointers = torch.zeros((T + 1, T + 1), device=device, dtype=torch.long)
-    
-    # Initialize
-    log_probs[0, 0] = 0.0
-    
-    # Forward pass
-    for t in range(T):
-        if data.dim() == 1:
-            x = data[t]
-        else:
-            x = data[t]
-        
-        pred_log_probs = likelihood_model.pdf(x)
-        
-        run_lengths = torch.arange(t + 1, device=device, dtype=torch.float32)
-        H = hazard_function(run_lengths)
-        
-        # Growth transitions (no changepoint)
-        for r in range(t + 1):
-            if log_probs[r, t] > float('-inf'):
-                new_prob = (
-                    log_probs[r, t] + 
-                    pred_log_probs[r] + 
-                    torch.log(1 - H[r])
-                )
-                if new_prob > log_probs[r + 1, t + 1]:
-                    log_probs[r + 1, t + 1] = new_prob
-                    backpointers[r + 1, t + 1] = r
-        
-        # Changepoint transitions
-        total_changepoint_prob = torch.tensor(float('-inf'), device=device)
-        for r in range(t + 1):
-            if log_probs[r, t] > float('-inf'):
-                cp_prob = (
-                    log_probs[r, t] + 
-                    pred_log_probs[r] + 
-                    torch.log(H[r])
-                )
-                total_changepoint_prob = torch.logaddexp(total_changepoint_prob, cp_prob)
-        
-        if total_changepoint_prob > log_probs[0, t + 1]:
-            log_probs[0, t + 1] = total_changepoint_prob
-            # Find best predecessor for changepoint
-            best_r = -1
-            best_prob = float('-inf')
-            for r in range(t + 1):
-                if log_probs[r, t] > float('-inf'):
-                    cp_prob = (
-                        log_probs[r, t] + 
-                        pred_log_probs[r] + 
-                        torch.log(H[r])
-                    )
-                    if cp_prob > best_prob:
-                        best_prob = cp_prob
-                        best_r = r
-            backpointers[0, t + 1] = best_r
-        
-        likelihood_model.update_theta(x, t=t)
-    
-    # Backward pass to find best path
-    run_lengths = torch.zeros(T + 1, device=device, dtype=torch.long)
-    
-    # Find best final run length
-    best_final_r = torch.argmax(log_probs[:, T])
-    run_lengths[T] = best_final_r
-    
-    # Trace back
-    for t in reversed(range(T)):
-        run_lengths[t] = backpointers[run_lengths[t + 1], t + 1]
-    
-    # Extract changepoints (where run length resets to 0)
-    changepoints = torch.where(run_lengths[1:] == 0)[0] + 1
-    
-    return run_lengths, changepoints
+    pass
